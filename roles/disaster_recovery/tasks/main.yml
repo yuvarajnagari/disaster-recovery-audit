@@ -1,22 +1,20 @@
 ---
-- name: Check backup directory
-  ansible.builtin.stat:
-    path: "{{ backup_directory }}"
-  register: backup_dir_status
+- name: Generate backup timestamp
+  ansible.builtin.set_fact:
+    backup_timestamp: "{{ ansible_date_time.iso8601_micro | regex_replace('[^0-9]', '') }}"
 
-- name: Create backup directory if missing
+- name: Create timestamp-based backup directory
   ansible.builtin.file:
-    path: "{{ backup_directory }}"
+    path: "{{ backup_directory }}/{{ backup_timestamp }}"
     state: directory
     owner: root
     group: root
     mode: '0755'
-  when: not backup_dir_status.stat.exists
 
-- name: Copy fstab configuration
+- name: Backup fstab configuration
   ansible.builtin.copy:
     src: /etc/fstab
-    dest: "{{ backup_directory }}/fstab"
+    dest: "{{ backup_directory }}/{{ backup_timestamp }}/fstab"
     remote_src: true
     owner: root
     group: root
@@ -35,11 +33,11 @@
 
       Memory Information:
       {{ memory_info.stdout }}
-    dest: "{{ backup_directory }}/memory_report.txt"
+    dest: "{{ backup_directory }}/{{ backup_timestamp }}/memory_report.txt"
     owner: root
     group: root
     mode: '0644'
 
 - name: Display backup completion
   ansible.builtin.debug:
-    msg: "Backup collection completed on {{ inventory_hostname }}"
+    msg: "Backup completed at {{ backup_directory }}/{{ backup_timestamp }} on {{ inventory_hostname }}"
