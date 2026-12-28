@@ -1,0 +1,6 @@
+---
+backup_directory: /backup
+max_backup_age_days: 7
+minimum_backup_size_mb: 1
+minimum_free_space_percent: 20
+expected_backup_count: 1

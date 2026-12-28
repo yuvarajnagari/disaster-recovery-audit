@@ -1,0 +1,45 @@
+---
+- name: Check backup directory
+  ansible.builtin.stat:
+    path: "{{ backup_directory }}"
+  register: backup_dir_status
+
+- name: Create backup directory if missing
+  ansible.builtin.file:
+    path: "{{ backup_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: not backup_dir_status.stat.exists
+
+- name: Copy fstab configuration
+  ansible.builtin.copy:
+    src: /etc/fstab
+    dest: "{{ backup_directory }}/fstab"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Collect memory information
+  ansible.builtin.command: free -m
+  register: memory_info
+  changed_when: false
+
+- name: Store memory information
+  ansible.builtin.copy:
+    content: |
+      Server: {{ inventory_hostname }}
+      Date: {{ ansible_date_time.iso8601 }}
+
+      Memory Information:
+      {{ memory_info.stdout }}
+    dest: "{{ backup_directory }}/memory_report.txt"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Display backup completion
+  ansible.builtin.debug:
+    msg: "Backup collection completed on {{ inventory_hostname }}"

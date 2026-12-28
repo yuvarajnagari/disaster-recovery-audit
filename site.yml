@@ -1,0 +1,8 @@
+---
+- name: Automated Disaster Recovery Audit
+  hosts: backup_servers
+  become: true
+  gather_facts: true
+
+  roles:
+    - disaster_recovery
